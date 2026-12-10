@@ -1,0 +1,2078 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Dashboard de pilotage des arrêts de production des lignes KHS et SIDEL">
+<title>Dashboard Arrêts de Production</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+:root{
+  --navy:#102f4f;
+  --navy-2:#194c73;
+  --blue:#2878b5;
+  --blue-light:#76b7e5;
+  --teal:#2d9b8f;
+  --amber:#e5a23a;
+  --slate:#66778a;
+  --red:#c85656;
+  --green:#2e8b67;
+  --bg:#f3f6f9;
+  --card:#ffffff;
+  --ink:#172534;
+  --muted:#68788a;
+  --line:#dce4eb;
+  --grid:#e8edf2;
+  --shadow:0 8px 28px rgba(16,47,79,.08);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+html{scroll-behavior:smooth}
+
+body{
+  min-width:320px;
+  background:
+    radial-gradient(circle at 5% 0%,rgba(118,183,229,.10),transparent 30%),
+    var(--bg);
+  color:var(--ink);
+  font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+
+button,input,select{font:inherit}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+.upload:focus-within{
+  outline:3px solid rgba(40,120,181,.22);
+  outline-offset:2px;
+}
+
+.wrap{
+  width:min(1200px,calc(100% - 30px));
+  margin:auto;
+  padding:18px 0 30px;
+}
+
+/* Hero */
+
+.hero{
+  position:relative;
+  min-height:285px;
+  margin-bottom:16px;
+  overflow:hidden;
+  border-radius:22px;
+  color:#fff;
+  background:
+    linear-gradient(90deg,rgba(8,35,59,.96) 0%,rgba(12,49,79,.88) 45%,rgba(12,49,79,.28) 100%),
+    url("https://images.unsplash.com/photo-1718824331840-399943ff5c1e?q=80&w=735&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D") center/cover;
+  box-shadow:0 16px 45px rgba(16,47,79,.20);
+}
+
+.hero::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(180deg,transparent 55%,rgba(5,25,43,.20));
+}
+
+.hero-nav{
+  position:relative;
+  z-index:2;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  padding:20px 24px 0;
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  font-weight:800;
+  letter-spacing:.01em;
+}
+
+.brand-mark{
+  display:grid;
+  width:38px;
+  height:38px;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.28);
+  border-radius:12px;
+  background:rgba(255,255,255,.13);
+  backdrop-filter:blur(10px);
+}
+
+.brand-mark svg{width:22px;height:22px}
+
+.live-state{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 11px;
+  border:1px solid rgba(255,255,255,.20);
+  border-radius:999px;
+  background:rgba(5,28,49,.28);
+  font-size:12px;
+  font-weight:700;
+  backdrop-filter:blur(8px);
+}
+
+.live-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#56d6a0;
+  box-shadow:0 0 0 5px rgba(86,214,160,.15);
+}
+
+.hero-content{
+  position:relative;
+  z-index:2;
+  max-width:760px;
+  padding:39px 32px 35px;
+}
+
+.eyebrow{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  margin-bottom:12px;
+  color:#bcdcf3;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+}
+
+.hero h1{
+  max-width:700px;
+  font-size:clamp(29px,4.5vw,48px);
+  line-height:1.08;
+  letter-spacing:-.035em;
+}
+
+.hero-copy{
+  max-width:650px;
+  margin-top:13px;
+  color:rgba(255,255,255,.82);
+  font-size:15px;
+}
+
+.hero-meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:9px;
+  margin-top:23px;
+}
+
+.hero-chip{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:8px 11px;
+  border:1px solid rgba(255,255,255,.17);
+  border-radius:10px;
+  background:rgba(6,31,52,.38);
+  font-size:12px;
+  font-weight:700;
+  backdrop-filter:blur(7px);
+}
+
+.hero-chip svg{width:16px;height:16px;color:#8fd1f4}
+
+/* Commandes */
+
+.control-panel{
+  position:relative;
+  z-index:5;
+  display:flex;
+  align-items:end;
+  flex-wrap:wrap;
+  gap:11px;
+  margin:-7px 12px 15px;
+  padding:14px;
+  border:1px solid rgba(220,228,235,.9);
+  border-radius:16px;
+  background:rgba(255,255,255,.96);
+  box-shadow:var(--shadow);
+  backdrop-filter:blur(12px);
+}
+
+.ctrl{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+
+.ctrl label{
+  color:var(--muted);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.02em;
+}
+
+.ctrl input,
+.ctrl select{
+  min-height:36px;
+  padding:7px 9px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#fff;
+  color:var(--ink);
+}
+
+.seg{
+  display:flex;
+  padding:3px;
+  border-radius:10px;
+  background:#edf2f6;
+}
+
+.seg button{
+  border:0;
+  border-radius:8px;
+  padding:7px 14px;
+  background:transparent;
+  color:var(--muted);
+  cursor:pointer;
+  font-weight:800;
+}
+
+.seg button.on{
+  background:#fff;
+  color:var(--blue);
+  box-shadow:0 2px 7px rgba(16,47,79,.13);
+}
+
+.action-group{
+  display:flex;
+  gap:8px;
+  margin-left:auto;
+}
+
+.reset,
+.upload{
+  min-height:37px;
+  padding:8px 13px;
+  border-radius:9px;
+  cursor:pointer;
+  font-size:12px;
+  font-weight:800;
+}
+
+.reset{
+  border:1px solid var(--line);
+  background:#fff;
+  color:var(--navy);
+}
+
+.upload{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  border:1px solid var(--blue);
+  background:var(--blue);
+  color:#fff;
+}
+
+.upload svg{width:16px;height:16px}
+
+/* Navigation */
+
+.tabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-bottom:15px;
+  padding:5px;
+  border:1px solid var(--line);
+  border-radius:13px;
+  background:#fff;
+  box-shadow:0 4px 15px rgba(16,47,79,.04);
+}
+
+.tabs button{
+  flex:1;
+  min-width:160px;
+  padding:10px 14px;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  color:var(--muted);
+  cursor:pointer;
+  font-size:12px;
+  font-weight:800;
+}
+
+.tabs button:hover{background:#f3f7fa;color:var(--navy)}
+
+.tabs button.on{
+  background:var(--navy);
+  color:#fff;
+  box-shadow:0 5px 13px rgba(16,47,79,.18);
+}
+
+/* Contenu */
+
+.page{display:none}
+.page.on{display:block;animation:fadeIn .25s ease}
+
+@keyframes fadeIn{
+  from{opacity:0;transform:translateY(4px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.section-heading{
+  display:flex;
+  align-items:end;
+  justify-content:space-between;
+  gap:20px;
+  margin:4px 2px 12px;
+}
+
+.section-heading h2{
+  color:var(--navy);
+  font-size:19px;
+  letter-spacing:-.015em;
+}
+
+.section-heading p{
+  max-width:600px;
+  color:var(--muted);
+  font-size:12px;
+}
+
+.grid,.row{display:grid;gap:12px}
+.k4{grid-template-columns:repeat(4,1fr)}
+.k3{grid-template-columns:repeat(3,1fr)}
+.k2{grid-template-columns:repeat(2,1fr)}
+.row{margin-top:12px}
+
+.card{
+  position:relative;
+  overflow:hidden;
+  padding:15px;
+  border:1px solid var(--line);
+  border-radius:15px;
+  background:var(--card);
+  box-shadow:0 5px 18px rgba(16,47,79,.045);
+}
+
+.card:hover{border-color:#cad9e5}
+
+.line-title{
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 13px;
+  border-left:4px solid var(--blue);
+  border-radius:9px;
+  background:linear-gradient(90deg,#edf4f9,#f8fafc);
+  color:var(--navy);
+  font-weight:800;
+}
+
+.line-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:currentColor;
+}
+
+.kpi::before{
+  content:"";
+  position:absolute;
+  top:0;
+  right:0;
+  width:55px;
+  height:4px;
+  border-radius:0 0 0 6px;
+  background:var(--blue-light);
+}
+
+.kpi .t{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  min-height:20px;
+  color:var(--muted);
+  font-size:11.5px;
+  font-weight:800;
+}
+
+.kpi .v{
+  margin-top:7px;
+  color:var(--navy);
+  font-size:26px;
+  font-weight:850;
+  letter-spacing:-.03em;
+}
+
+.kpi .u{
+  color:var(--muted);
+  font-size:12px;
+  font-weight:700;
+}
+
+.info{
+  display:inline-flex;
+  width:15px;
+  height:15px;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  background:#e7eef4;
+  color:var(--blue);
+  font-size:10px;
+  cursor:help;
+}
+
+.ctitle{
+  margin-bottom:3px;
+  color:var(--navy);
+  font-size:15px;
+  font-weight:850;
+}
+
+.cdesc{
+  margin-bottom:10px;
+  color:var(--muted);
+  font-size:12px;
+}
+
+.chartbox{position:relative;height:345px}
+.chartbox.sm{height:275px}
+
+.take{
+  margin-top:9px;
+  padding:9px 11px;
+  border-left:3px solid var(--amber);
+  border-radius:0 8px 8px 0;
+  background:#fff9ef;
+  color:#685b43;
+  font-size:12px;
+}
+
+/* Carte visuelle */
+
+.insight-banner{
+  display:grid;
+  grid-template-columns:minmax(0,1.4fr) minmax(260px,.6fr);
+  min-height:170px;
+  margin-top:12px;
+  overflow:hidden;
+  border-radius:16px;
+  background:var(--navy);
+  color:#fff;
+  box-shadow:var(--shadow);
+}
+
+.insight-content{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding:25px;
+}
+
+.insight-content span{
+  color:#8fc9ef;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+}
+
+.insight-content h3{
+  margin-top:7px;
+  font-size:21px;
+  line-height:1.25;
+}
+
+.insight-content p{
+  max-width:620px;
+  margin-top:7px;
+  color:rgba(255,255,255,.72);
+  font-size:12px;
+}
+
+.insight-image{
+  position:relative;
+  min-height:170px;
+  background:
+    linear-gradient(90deg,var(--navy),rgba(16,47,79,.08)),
+    url("https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D") center/cover;
+   
+}
+
+/* Tableaux */
+
+.tableScroll{
+  max-height:340px;
+  overflow:auto;
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:12.5px;
+}
+
+th,td{
+  padding:9px;
+  border-bottom:1px solid var(--line);
+  text-align:left;
+}
+
+tbody tr:hover{background:#f6f9fb}
+
+th{
+  position:sticky;
+  top:0;
+  z-index:1;
+  background:#f5f8fa;
+  color:var(--muted);
+  cursor:pointer;
+  font-weight:800;
+}
+
+td.num,th.num{text-align:right}
+
+.empty{
+  padding:25px;
+  text-align:center;
+  color:var(--muted);
+}
+
+/* Infobulle */
+
+.tt{
+  position:fixed;
+  z-index:80;
+  max-width:320px;
+  padding:11px 13px;
+  border:1px solid var(--line);
+  border-radius:11px;
+  background:#fff;
+  box-shadow:0 12px 35px rgba(16,47,79,.20);
+  font-size:12px;
+  pointer-events:none;
+  opacity:0;
+}
+
+.tt h4{margin-bottom:6px;color:var(--navy)}
+.tt .lineb{display:flex;justify-content:space-between;gap:15px;margin:3px 0}
+.tt .muted{color:var(--muted)}
+.tt hr{margin:7px 0;border:0;border-top:1px solid var(--line)}
+
+.footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  margin-top:16px;
+  padding:14px 2px;
+  color:var(--muted);
+  font-size:11.5px;
+}
+
+.footer strong{color:var(--navy)}
+
+@media(max-width:900px){
+  .k4{grid-template-columns:repeat(2,1fr)}
+  .k3{grid-template-columns:repeat(2,1fr)}
+  .k2{grid-template-columns:1fr}
+  .insight-banner{grid-template-columns:1fr}
+  .insight-image{min-height:150px}
+  .action-group{margin-left:0}
+}
+
+@media(max-width:620px){
+  .wrap{width:min(100% - 20px,1200px);padding-top:10px}
+  .hero{min-height:330px;border-radius:17px}
+  .hero-nav{padding:16px 17px 0}
+  .hero-content{padding:35px 19px 28px}
+  .hero h1{font-size:30px}
+  .hero-copy{font-size:13px}
+  .live-state{display:none}
+  .control-panel{margin:-5px 5px 13px}
+  .ctrl{width:100%}
+  .ctrl input,.ctrl select{width:100%}
+  .seg button{flex:1}
+  .action-group{width:100%}
+  .reset,.upload{flex:1;justify-content:center}
+  .k4,.k3,.k2{grid-template-columns:1fr}
+  .tabs button{min-width:100%}
+  .section-heading{display:block}
+  .section-heading p{margin-top:3px}
+  .chartbox,.chartbox.sm{height:310px}
+  .footer{display:block}
+}
+</style>
+</head>
+
+<body>
+<main class="wrap">
+
+<section class="hero">
+  <div class="hero-nav">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 19V9m6 10V5m6 14v-7m4 7H2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      Pilotage industriel
+    </div>
+
+    <div class="live-state">
+      <span class="live-dot"></span>
+      Données actualisées après import
+    </div>
+  </div>
+
+  <div class="hero-content">
+    <div class="eyebrow">Performance des lignes KHS &amp; SIDEL</div>
+    <h1>Dashboard des arrêts de production Pour le mois de novembre </h1>
+    
+
+    <div class="hero-meta">
+      <div class="hero-chip">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Analyse KHS et SIDEL
+      </div>
+      <div class="hero-chip">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span id="period">—</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="control-panel" aria-label="Filtres du dashboard">
+  <div class="ctrl">
+    <label>Ligne de production</label>
+    <div class="seg" id="lineSeg">
+      <button type="button" data-line="ALL" class="on">Toutes</button>
+      <button type="button" data-line="KHS">KHS</button>
+      <button type="button" data-line="SIDEL">SIDEL</button>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <label for="from">Du</label>
+    <input type="date" id="from">
+  </div>
+
+  <div class="ctrl">
+    <label for="to">Au</label>
+    <input type="date" id="to">
+  </div>
+
+  <div class="ctrl">
+    <label for="machine">Machine</label>
+    <select id="machine">
+      <option value="ALL">Toutes</option>
+    </select>
+  </div>
+
+  <div class="action-group">
+    <button type="button" class="reset" id="reset">Réinitialiser</button>
+
+    <label class="upload">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 16V4m0 0L7 9m5-5 5 5M5 14v5h14v-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Importer un CSV
+      <input id="file" type="file" accept=".csv,text/csv" hidden>
+    </label>
+  </div>
+</section>
+
+<nav class="tabs" id="tabs" aria-label="Sections du dashboard">
+  <button type="button" data-page="synth" class="on">Synthèse</button>
+  <button type="button" data-page="pareto">Pareto des pannes</button>
+  <button type="button" data-page="trend">Arrêts hors tirage</button>
+  <button type="button" data-page="plan">Arrêts planifiés</button>
+</nav>
+
+<section class="page on" id="synth">
+  <div class="section-heading">
+    <div>
+      <h2>Vue synthétique</h2>
+      <p>Lecture du général au particulier : catégories, pannes internes puis arrêts hors tirage.</p>
+    </div>
+  </div>
+
+  <div class="grid k4" id="kpiCards"></div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="ctitle">Répartition des heures d’arrêt par catégorie</div>
+    <div class="cdesc">
+      Les catégories CSV « Arrêt externe » et « Hors tirage » sont regroupées sous « Arrêt hors tirage ».
+    </div>
+    <div class="chartbox sm">
+      <canvas id="cCategories"></canvas>
+    </div>
+  </div>
+
+  <div class="row k2">
+    <div class="card">
+      <div class="ctitle">Durée des pannes internes par ligne</div>
+      <div class="cdesc">Événements « Panne machine », exprimés en heures</div>
+      <div class="chartbox sm">
+        <canvas id="cInternal"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ctitle">Durée des arrêts hors tirage par ligne</div>
+      <div class="cdesc">Regroupement de « Arrêt externe » et « Hors tirage »</div>
+      <div class="chartbox sm">
+        <canvas id="cExternal"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="insight-banner">
+    <div class="insight-content">
+      <span>Principe de pilotage</span>
+      <h3>Concentrer les actions sur les équipements qui cumulent le plus d’heures de panne.</h3>
+      <p>
+        Le Pareto distingue les priorités techniques. La tendance des arrêts hors tirage permet
+        ensuite de séparer les causes liées aux équipements des contraintes externes à la production.
+      </p>
+    </div>
+    <div class="insight-image" role="img" aria-label="Poste de supervision technique"></div>
+  </div>
+</section>
+
+<section class="page" id="pareto">
+  <div class="section-heading">
+    <div>
+      <h2>Pareto des pannes internes</h2>
+      <p>Classement des machines selon la durée cumulée des pannes.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">Pannes internes par machine</div>
+    <div class="cdesc">
+      Pannes machine uniquement. Cliquez sur une barre pour filtrer le tableau détaillé.
+    </div>
+    <div class="chartbox">
+      <canvas id="cPareto"></canvas>
+    </div>
+    <div class="take">
+      Les premières machines situées sous le seuil cumulé de 80 % constituent les priorités de maintenance.
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="ctitle">
+      Détail des pannes
+      <span id="selectedMachine" style="color:var(--blue)"></span>
+    </div>
+
+    <div class="tableScroll">
+      <table id="paretoTable">
+        <thead>
+          <tr>
+            <th data-sort="date">Date</th>
+            <th data-sort="line">Ligne</th>
+            <th data-sort="machine">Machine</th>
+            <th data-sort="cause">Cause</th>
+            <th class="num" data-sort="min">Min</th>
+            <th class="num" data-sort="h">Heures</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="trend">
+  <div class="section-heading">
+    <div>
+      <h2>Tendance des arrêts hors tirage</h2>
+      
+    </div>
+  </div>
+
+  <div class="grid k4" id="trendKpis"></div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="ctitle">Tendance quotidienne</div>
+    <div class="cdesc">
+     
+    </div>
+    <div class="chartbox">
+      <canvas id="cTrend"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="ctitle">Principales causes des arrêts hors tirage</div>
+    <div class="cdesc">Classement par durée cumulée sur la période filtrée</div>
+    <div class="chartbox sm">
+      <canvas id="cExternalCauses"></canvas>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="plan">
+  <div class="section-heading">
+    <div>
+      <h2>Arrêts planifiés</h2>
+      <p>Suivi des opérations programmées et de leur durée.</p>
+    </div>
+  </div>
+
+  <div class="grid k3" id="planKpis"></div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="ctitle">Arrêts planifiés par jour</div>
+    <div class="cdesc">Durée exprimée en heures selon la ligne sélectionnée</div>
+    <div class="chartbox sm">
+      <canvas id="cPlan"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="ctitle">Détail des arrêts planifiés</div>
+
+    <div class="tableScroll">
+      <table id="planTable">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Ligne</th>
+            <th>Machine</th>
+            <th>Cause</th>
+            <th class="num">Min</th>
+            <th class="num">Heures</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div>
+    <strong>Source :</strong> données de production KHS et SIDEL.
+  </div>
+  <div>
+    Les indicateurs sont recalculés automatiquement après chaque import CSV.
+  </div>
+</footer>
+
+</main>
+
+<div class="tt" id="tooltip"></div>
+
+<script>
+const RAW=`DATE,LIGNE,MACHINE,DUREE_MIN,TYPE_ARRET,CAUSE_ARRET
+2026-11-01,SIDEL,Autre,20,Hors tirage,Démarrage ligne
+2026-11-01,SIDEL,Fardeleuse,20,Panne machine,Défaut table d'injection film
+2026-11-01,SIDEL,Autre,150,Arrêt planifié,Entretien ligne
+2026-11-01,SIDEL,Autre,180,Arrêt planifié,Suite entretien ligne
+2026-11-01,SIDEL,Souffleuse,20,Micro-arrêt,Coinçage préformes
+2026-11-02,SIDEL,Etiqueteuse,35,Panne machine,Défaut sécurité porte
+2026-11-02,SIDEL,Autre,120,Arrêt planifié,Nettoyage audit interne
+2026-11-02,SIDEL,Autre,60,Arrêt externe,Manque d'eau
+2026-11-03,SIDEL,Autre,60,Arrêt externe,Manque d'eau
+2026-11-04,SIDEL,Palettiseur,55,Panne machine,Réglage capteur sortie palette
+2026-11-05,SIDEL,Souffleuse,50,Panne machine,Levier ouverture moule déréglé
+2026-11-05,SIDEL,Palettiseur,40,Panne machine,Défaut table
+2026-11-05,SIDEL,Autre,30,Arrêt externe,Coupure courant
+2026-11-06,SIDEL,Convoyeur,50,Panne machine,Réparation chaine transporteur
+2026-11-06,SIDEL,Autre,60,Arrêt externe,Manque d'eau
+2026-11-07,SIDEL,Etiqueteuse,60,Panne machine,Défaut système automate
+2026-11-07,SIDEL,Souffleuse,50,Panne machine,Réglage synchronisation four
+2026-11-07,SIDEL,Autre,60,Arrêt externe,Manque d'eau
+2026-11-08,SIDEL,Etiqueteuse,45,Panne machine,Réglage étoile de sortie
+2026-11-09,SIDEL,Palettiseur,25,Panne machine,Défaut produit en long voie
+2026-11-09,SIDEL,Souffleuse,30,Panne machine,Débit fluide moule insuffisant
+2026-11-10,SIDEL,Fardeleuse,70,Panne machine,Changement lame de coupe
+2026-11-10,SIDEL,Groupe froid,45,Panne machine,Changement filtres d'eau
+2026-11-10,SIDEL,Souffleuse,90,Panne machine,Changement rampe four
+2026-11-10,SIDEL,Palettiseur,35,Panne machine,Défaut système automate
+2026-11-11,SIDEL,Autre,180,Arrêt externe,Manque d'eau
+2026-11-11,SIDEL,Compresseur 40 bar,30,Panne machine,Défaut température d'eau
+2026-11-11,SIDEL,Palettiseur,390,Panne machine,Panne palettiseur
+2026-11-12,SIDEL,Palettiseur,720,Panne machine,Panne palettiseur démarrage production
+2026-11-12,SIDEL,Autre,20,Hors tirage,Démarrage ligne suite panne
+2026-11-13,SIDEL,Autre,120,Arrêt externe,Diagnostic palettiseur
+2026-11-14,SIDEL,Etiqueteuse,130,Panne machine,Changement vérin de colle
+2026-11-14,SIDEL,Autre,25,Arrêt externe,Coupure courant
+2026-11-15,SIDEL,Etiqueteuse,80,Panne machine,Défaut bloc de colle
+2026-11-16,SIDEL,Etiqueteuse,50,Panne machine,Réglage fin de course
+2026-11-16,SIDEL,Autre,90,Arrêt externe,Manque d'eau
+2026-11-17,SIDEL,Palettiseur,25,Panne machine,Défaut transfert palette
+2026-11-17,SIDEL,Autre,60,Arrêt externe,Manque d'eau
+2026-11-18,SIDEL,Etiqueteuse,30,Panne machine,Défaut étoile de sortie
+2026-11-18,SIDEL,Autre,180,Arrêt externe,Manque d'eau
+2026-11-18,SIDEL,Fardeleuse,60,Panne machine,Défaut variateur
+2026-11-19,SIDEL,Souffleuse,20,Panne machine,Changement lampe four
+2026-11-19,SIDEL,Convoyeur,50,Panne machine,Réparation chaine et axe
+2026-11-19,SIDEL,Palettiseur,90,Panne machine,Défaut embrayage rouleaux
+2026-11-19,SIDEL,Autre,60,Arrêt externe,Manque d'eau
+2026-11-20,SIDEL,Souffleuse,165,Panne machine,Changement manchon serrage galet
+2026-11-20,SIDEL,Souffleuse,165,Arrêt externe,Intervention externe
+2026-11-21,SIDEL,Poigneuse,70,Panne machine,Changement pignon tendeur
+2026-11-21,SIDEL,Palettiseur,30,Panne machine,Réglage capteur poussoir
+2026-11-21,SIDEL,Autre,60,Arrêt externe,Manque d'eau
+2026-11-22,SIDEL,Palettiseur,85,Panne machine,Défaut transfert palette
+2026-11-22,SIDEL,Autre,210,Arrêt externe,Manque d'eau
+2026-11-23,SIDEL,Souffleuse,80,Panne machine,Mauvaise qualité préformes
+2026-11-23,SIDEL,Palettiseur,20,Panne machine,Défaut table
+2026-11-23,SIDEL,Autre,150,Arrêt externe,Manque d'eau
+2026-11-24,SIDEL,Palettiseur,20,Panne machine,Défaut variateur
+2026-11-24,SIDEL,Etiqueteuse,60,Panne machine,Réglage synchronisation lame
+2026-11-01,KHS,Autre,20,Hors tirage,Démarrage ligne
+2026-11-02,KHS,Etiqueteuse,15,Micro-arrêt,Nettoyage cylindre
+2026-11-03,KHS,Souffleuse,40,Panne machine,Défaut four
+2026-11-04,KHS,Soutireuse,35,Panne machine,Bourrage bouteilles
+2026-11-05,KHS,Boucheuse,30,Panne machine,Coinçage bouchon
+2026-11-06,KHS,Autre,90,Arrêt externe,Manque d'eau
+2026-11-07,KHS,Etiqueteuse,45,Panne machine,Défaut colle
+2026-11-08,KHS,Souffleuse,50,Panne machine,Changement lampe four
+2026-11-09,KHS,Palettiseur,40,Panne machine,Défaut transfert palette
+2026-11-10,KHS,Autre,120,Arrêt externe,Manque d'eau
+2026-11-11,KHS,Fardeleuse,35,Panne machine,Défaut nappage barre
+2026-11-13,KHS,Souffleuse,30,Panne machine,Défaut four
+2026-11-14,KHS,Autre,60,Arrêt externe,Manque d'eau
+2026-11-15,KHS,Etiqueteuse,25,Panne machine,Réglage colle
+2026-11-18,KHS,Boucheuse,30,Panne machine,Défaut couple de serrage
+2026-11-20,KHS,Palettiseur,55,Panne machine,Défaut variateur
+2026-11-25,KHS,Souffleuse,40,Panne machine,Changement rampe
+2026-11-27,KHS,Autre,150,Arrêt externe,Manque d'eau
+2026-11-29,KHS,Autre,200,Arrêt planifié,Entretien et test
+2026-11-30,KHS,Autre,270,Arrêt externe,Manque d'eau`;
+
+const COLORS={
+  navy:"#102f4f",
+  blue:"#2878b5",
+  lightBlue:"#76b7e5",
+  teal:"#2d9b8f",
+  amber:"#e5a23a",
+  slate:"#66778a",
+  grid:"#e8edf2"
+};
+
+const state={
+  line:"ALL",
+  from:null,
+  to:null,
+  machine:"ALL",
+  selectedMachine:null,
+  sort:"min",
+  direction:-1
+};
+
+let DATA=[];
+const charts={};
+
+const strip=value=>(value||"")
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g,"")
+  .trim();
+
+const sum=(rows,fn)=>rows.reduce((total,row)=>total+fn(row),0);
+const hours=min=>min/60;
+const selectedLines=()=>state.line==="ALL"?["KHS","SIDEL"]:[state.line];
+const lineColor=line=>line==="KHS"?COLORS.blue:COLORS.teal;
+
+function splitCsv(line){
+  const values=[];
+  let current="";
+  let quoted=false;
+
+  for(let i=0;i<line.length;i++){
+    const character=line[i];
+
+    if(character==='"'){
+      if(quoted&&line[i+1]==='"'){
+        current+='"';
+        i++;
+      }else{
+        quoted=!quoted;
+      }
+    }else if(character===","&&!quoted){
+      values.push(current);
+      current="";
+    }else{
+      current+=character;
+    }
+  }
+
+  values.push(current);
+  return values;
+}
+
+function normalizeMachine(raw){
+  const value=(raw||"").trim();
+  const normalized=strip(value);
+
+  const names={
+    "etiqueteuse":"Étiqueteuse",
+    "etiquteuse":"Étiqueteuse",
+    "fardeleuse":"Fardeleuse",
+    "souffleuse":"Souffleuse",
+    "sbo14":"Souffleuse",
+    "combi khs":"Souffleuse",
+    "palettiseur":"Palettiseur",
+    "palatiseur":"Palettiseur",
+    "soutireuse":"Soutireuse",
+    "compresseur 40 bar":"Compresseur 40 bar",
+    "compresseur 40bar":"Compresseur 40 bar",
+    "poigneuse":"Poigneuse",
+    "poingneuse":"Poigneuse",
+    "convoyeur":"Convoyeur",
+    "boucheuse":"Boucheuse",
+    "groupe froid":"Groupe froid",
+    "autre":"Autre"
+  };
+
+  if(normalized.includes("panne palettiseur")) return "Palettiseur";
+  if(names[normalized]) return names[normalized];
+
+  return value||"Non renseigné";
+}
+
+function normalizeType(raw){
+  const value=strip(raw);
+
+  if(value==="panne machine") return "Panne machine";
+  if(value==="micro-arret") return "Micro-arrêt";
+  if(value==="arret planifie") return "Arrêt planifié";
+
+  if(value==="arret externe"||value==="hors tirage"){
+    return "Arrêt hors tirage";
+  }
+
+  return (raw||"Non renseigné").trim();
+}
+
+function parseCsv(text){
+  const lines=text.replace(/^\uFEFF/,"").trim().split(/\r?\n/);
+  if(lines.length<2) return [];
+
+  const headers=splitCsv(lines[0]).map(strip);
+
+  const indexes={
+    date:headers.indexOf("date"),
+    line:headers.indexOf("ligne"),
+    machine:headers.indexOf("machine"),
+    min:headers.indexOf("duree_min"),
+    type:headers.indexOf("type_arret"),
+    cause:headers.indexOf("cause_arret")
+  };
+
+  if(Object.values(indexes).some(index=>index<0)){
+    alert("Colonnes attendues : DATE, LIGNE, MACHINE, DUREE_MIN, TYPE_ARRET et CAUSE_ARRET.");
+    return [];
+  }
+
+  return lines.slice(1).map((line,index)=>{
+    const columns=splitCsv(line);
+    const min=Number.parseFloat(columns[indexes.min])||0;
+
+    return{
+      id:index+1,
+      date:(columns[indexes.date]||"").trim(),
+      line:(columns[indexes.line]||"").trim().toUpperCase(),
+      machine:normalizeMachine(columns[indexes.machine]),
+      min,
+      h:min/60,
+      type:normalizeType(columns[indexes.type]),
+      cause:(columns[indexes.cause]||"Non renseigné").trim()||"Non renseigné"
+    };
+  }).filter(row=>row.date&&row.line);
+}
+
+function inDateRange(row){
+  return(!state.from||row.date>=state.from)&&
+    (!state.to||row.date<=state.to);
+}
+
+function filteredRows(ignoreMachine=false){
+  return DATA.filter(row=>{
+    if(state.line!=="ALL"&&row.line!==state.line) return false;
+    if(!inDateRange(row)) return false;
+    if(!ignoreMachine&&state.machine!=="ALL"&&row.machine!==state.machine) return false;
+    return true;
+  });
+}
+
+function rowsForLine(line){
+  return DATA.filter(row=>
+    row.line===line&&
+    inDateRange(row)&&
+    (state.machine==="ALL"||row.machine===state.machine)
+  );
+}
+
+function allDates(rows=filteredRows()){
+  return[...new Set(rows.map(row=>row.date))].sort();
+}
+
+function destroyChart(id){
+  if(charts[id]){
+    charts[id].destroy();
+    delete charts[id];
+  }
+}
+
+function kpiCard(title,value,unit,formula,color=COLORS.lightBlue){
+  return`<div class="card kpi" style="--blue-light:${color}">
+    <div class="t">
+      ${title}
+      <span class="info" data-tip="${formula}">i</span>
+    </div>
+    <div class="v">${value}<span class="u"> ${unit}</span></div>
+  </div>`;
+}
+
+function machineKpis(line){
+  const rows=rowsForLine(line);
+  const failures=rows.filter(row=>row.type==="Panne machine"&&row.min>0);
+  const planned=rows.filter(row=>row.type==="Arrêt planifié"&&row.min>0);
+  const failureMin=sum(failures,row=>row.min);
+  const mttr=failures.length?failureMin/failures.length:0;
+  const days=new Set(rows.map(row=>row.date)).size||1;
+  const openMin=days*24*60;
+
+  const stoppedMin=sum(
+    rows.filter(row=>[
+      "Panne machine",
+      "Arrêt hors tirage",
+      "Arrêt planifié"
+    ].includes(row.type)),
+    row=>row.min
+  );
+
+  const runMin=Math.max(0,openMin-stoppedMin);
+  const mtbf=failures.length?runMin/failures.length:0;
+  const availability=(mtbf+mttr)?mtbf/(mtbf+mttr):0;
+
+  const corrective=(failures.length+planned.length)
+    ?failures.length/(failures.length+planned.length)
+    :0;
+
+  return{mttr,mtbf,availability,corrective};
+}
+
+function formatDuration(min){
+  const value=Math.round(min);
+  return`${Math.floor(value/60)} h ${String(value%60).padStart(2,"0")} min`;
+}
+
+function baseBarOptions(axisTitle){
+  return{
+    responsive:true,
+    maintainAspectRatio:false,
+    plugins:{
+      legend:{display:false},
+      tooltip:{
+        callbacks:{
+          label:context=>`${Number(context.raw).toFixed(1)} h`
+        }
+      }
+    },
+    scales:{
+      x:{
+        grid:{display:false},
+        ticks:{color:COLORS.slate,font:{weight:"600"}}
+      },
+      y:{
+        beginAtZero:true,
+        title:{display:true,text:axisTitle},
+        grid:{color:COLORS.grid},
+        ticks:{color:COLORS.slate}
+      }
+    }
+  };
+}
+
+/* KPI officiels validés issus du tableau de référence */
+const REFERENCE_KPIS={
+  KHS:{
+    openingHours:630,
+    runningHours:468.17,
+    stoppingHours:191.42,
+    stopCount:166,
+    externalHours:161.83,
+    internalHours:19.08,
+    plannedHours:6.66,
+    maintenanceDays:1,
+    correctiveRate:74.13,
+    availability:96.08,
+    mttrHours:0.11,
+    mtbfHours:2.82
+  },
+  SIDEL:{
+    openingHours:630,
+    runningHours:570.92,
+    stoppingHours:151.58,
+    stopCount:212,
+    externalHours:59.08,
+    internalHours:47,
+    plannedHours:7.5,
+    maintenanceDays:2,
+    correctiveRate:86.24,
+    availability:79.02,
+    mttrHours:0.72,
+    mtbfHours:2.69
+  }
+};
+
+/*
+  Ces KPI sont des valeurs officielles fixes.
+  Ils ne sont pas recalculés à partir du CSV.
+*/
+function machineKpis(line){
+  return REFERENCE_KPIS[line];
+}
+
+function formatFrenchNumber(value,decimals=2){
+  return Number(value)
+    .toLocaleString("fr-FR",{
+      minimumFractionDigits:decimals,
+      maximumFractionDigits:decimals
+    });
+}
+
+function renderKpis(){
+  let html="";
+
+  selectedLines().forEach(line=>{
+    const kpi=machineKpis(line);
+    const color=lineColor(line);
+
+    html+=`
+      <div class="line-title"
+           style="border-left-color:${color};color:${color}">
+        <span class="line-dot"></span>
+        Ligne ${line}
+        <span style="
+          margin-left:auto;
+          color:var(--muted);
+          font-size:11px;
+          font-weight:700;
+        ">
+          KPI officiels de référence
+        </span>
+      </div>
+    `;
+
+    html+=kpiCard(
+      "Disponibilité machine",
+      formatFrenchNumber(kpi.availability),
+      "%",
+      "Valeur officielle validée dans le tableau KPI de référence",
+      color
+    );
+
+    html+=kpiCard(
+      "MTTR",
+      formatFrenchNumber(kpi.mttrHours),
+      "h",
+      "Temps moyen de réparation, exprimé en heures",
+      color
+    );
+
+    html+=kpiCard(
+      "MTBF",
+      formatFrenchNumber(kpi.mtbfHours),
+      "h",
+      "Temps moyen de fonctionnement entre deux pannes",
+      color
+    );
+
+    html+=kpiCard(
+      "Maintenance corrective",
+      formatFrenchNumber(kpi.correctiveRate),
+      "%",
+      "Taux officiel de maintenance corrective",
+      color
+    );
+  });
+
+  document.getElementById("kpiCards").innerHTML=html;
+  bindInfoTips();
+}
+function renderSynthesis(){
+  const lines=selectedLines();
+
+  const categories=[
+    {name:"Panne machine",color:COLORS.blue},
+    {name:"Arrêt hors tirage",color:COLORS.amber},
+    {name:"Arrêt planifié",color:COLORS.teal},
+    {name:"Micro-arrêt",color:COLORS.slate}
+  ];
+
+  destroyChart("categories");
+
+  charts.categories=new Chart(document.getElementById("cCategories"),{
+    type:"bar",
+    data:{
+      labels:lines,
+      datasets:categories.map(category=>({
+        label:category.name,
+        backgroundColor:category.color,
+        borderColor:category.color,
+        borderWidth:1,
+        borderRadius:3,
+        data:lines.map(line=>hours(sum(
+          rowsForLine(line).filter(row=>row.type===category.name),
+          row=>row.min
+        )))
+      }))
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{mode:"index",intersect:false},
+      plugins:{
+        legend:{
+          position:"bottom",
+          labels:{
+            usePointStyle:true,
+            pointStyle:"rectRounded",
+            padding:18,
+            color:"#34495e"
+          }
+        },
+        tooltip:{
+          callbacks:{
+            label:context=>
+              `${context.dataset.label} : ${Number(context.raw).toFixed(1)} h`
+          }
+        }
+      },
+      scales:{
+        x:{
+          stacked:true,
+          grid:{display:false},
+          ticks:{color:"#34495e",font:{weight:"600"}}
+        },
+        y:{
+          stacked:true,
+          beginAtZero:true,
+          title:{display:true,text:"Heures"},
+          grid:{color:COLORS.grid},
+          ticks:{color:COLORS.slate}
+        }
+      }
+    }
+  });
+
+  destroyChart("internal");
+
+  charts.internal=new Chart(document.getElementById("cInternal"),{
+    type:"bar",
+    data:{
+      labels:lines,
+      datasets:[{
+        label:"Pannes internes",
+        data:lines.map(line=>hours(sum(
+          rowsForLine(line).filter(row=>row.type==="Panne machine"&&row.min>0),
+          row=>row.min
+        ))),
+        backgroundColor:lines.map(line=>lineColor(line)),
+        borderColor:lines.map(line=>line==="KHS"?COLORS.navy:"#217b72"),
+        borderWidth:1,
+        borderRadius:7,
+        maxBarThickness:90
+      }]
+    },
+    options:baseBarOptions("Heures")
+  });
+
+  destroyChart("external");
+
+  charts.external=new Chart(document.getElementById("cExternal"),{
+    type:"bar",
+    data:{
+      labels:lines,
+      datasets:[{
+        label:"Arrêts hors tirage",
+        data:lines.map(line=>hours(sum(
+          rowsForLine(line).filter(row=>row.type==="Arrêt hors tirage"),
+          row=>row.min
+        ))),
+        backgroundColor:COLORS.amber,
+        borderColor:"#c48424",
+        borderWidth:1,
+        borderRadius:7,
+        maxBarThickness:90
+      }]
+    },
+    options:baseBarOptions("Heures")
+  });
+}
+
+function paretoData(){
+  const rows=filteredRows().filter(
+    row=>row.type==="Panne machine"&&row.min>0
+  );
+
+  const groups={};
+
+  rows.forEach(row=>{
+    if(!groups[row.machine]){
+      groups[row.machine]={min:0,count:0,causes:{}};
+    }
+
+    groups[row.machine].min+=row.min;
+    groups[row.machine].count++;
+    groups[row.machine].causes[row.cause]=
+      (groups[row.machine].causes[row.cause]||0)+row.min;
+  });
+
+  const result=Object.entries(groups)
+    .map(([machine,value])=>({machine,...value}))
+    .sort((a,b)=>b.min-a.min);
+
+  const total=sum(result,row=>row.min)||1;
+  let cumulative=0;
+
+  result.forEach(row=>{
+    cumulative+=row.min;
+    row.share=row.min/total;
+    row.cumulative=cumulative/total;
+    row.mttr=row.count?row.min/row.count:0;
+    row.topCauses=Object.entries(row.causes)
+      .sort((a,b)=>b[1]-a[1])
+      .slice(0,5);
+  });
+
+  return result;
+}
+
+function renderPareto(){
+  const data=paretoData();
+  const labels=data.map(row=>row.machine);
+
+  destroyChart("pareto");
+
+  charts.pareto=new Chart(document.getElementById("cPareto"),{
+    data:{
+      labels,
+      datasets:[
+        {
+          type:"bar",
+          label:"Durée des pannes (h)",
+          data:data.map(row=>Number(hours(row.min).toFixed(2))),
+          backgroundColor:COLORS.blue,
+          borderColor:COLORS.navy,
+          borderWidth:1,
+          borderRadius:5,
+          yAxisID:"y",
+          order:2
+        },
+        {
+          type:"line",
+          label:"Pourcentage cumulé",
+          data:data.map(row=>Number((row.cumulative*100).toFixed(1))),
+          borderColor:COLORS.amber,
+          backgroundColor:COLORS.amber,
+          pointBackgroundColor:"#fff",
+          pointBorderColor:COLORS.amber,
+          pointBorderWidth:2,
+          pointRadius:4,
+          tension:.22,
+          yAxisID:"y1",
+          order:1
+        }
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{mode:"index",intersect:false},
+      plugins:{
+        legend:{position:"bottom"},
+        tooltip:{
+          enabled:false,
+          external:context=>showParetoTooltip(context,data)
+        }
+      },
+      onClick:(event,elements)=>{
+        if(!elements.length) return;
+
+        state.selectedMachine=labels[elements[0].index];
+        document.getElementById("selectedMachine").textContent=
+          `· ${state.selectedMachine}`;
+
+        renderParetoTable();
+      },
+      scales:{
+        x:{grid:{display:false}},
+        y:{
+          beginAtZero:true,
+          position:"left",
+          title:{display:true,text:"Heures"},
+          grid:{color:COLORS.grid}
+        },
+        y1:{
+          min:0,
+          max:100,
+          position:"right",
+          title:{display:true,text:"% cumulé"},
+          grid:{drawOnChartArea:false},
+          ticks:{callback:value=>value+" %"}
+        }
+      }
+    }
+  });
+
+  renderParetoTable();
+}
+
+function showParetoTooltip(context,data){
+  const tooltip=context.tooltip;
+  const element=document.getElementById("tooltip");
+
+  if(!tooltip.opacity){
+    element.style.opacity=0;
+    return;
+  }
+
+  const row=data[tooltip.dataPoints[0].dataIndex];
+
+  element.innerHTML=`
+    <h4>${row.machine}</h4>
+    <div class="lineb"><span>Durée</span><b>${hours(row.min).toFixed(1)} h</b></div>
+    <div class="lineb"><span>Nombre de pannes</span><b>${row.count}</b></div>
+    <div class="lineb"><span>MTTR</span><b>${row.mttr.toFixed(1)} min</b></div>
+    <div class="lineb"><span>Part</span><b>${(row.share*100).toFixed(1)} %</b></div>
+    <div class="lineb"><span>Cumul</span><b>${(row.cumulative*100).toFixed(1)} %</b></div>
+    <hr>
+    <div class="muted">Principales causes</div>
+    ${row.topCauses.map(([cause,min])=>`
+      <div class="lineb">
+        <span class="muted">${cause}</span>
+        <span>${hours(min).toFixed(1)} h</span>
+      </div>
+    `).join("")}
+  `;
+
+  const rect=context.chart.canvas.getBoundingClientRect();
+
+  element.style.left=Math.min(
+    window.innerWidth-330,
+    rect.left+tooltip.caretX+12
+  )+"px";
+
+  element.style.top=(rect.top+tooltip.caretY)+"px";
+  element.style.opacity=1;
+}
+
+function renderParetoTable(){
+  let rows=filteredRows().filter(
+    row=>row.type==="Panne machine"&&row.min>0
+  );
+
+  if(state.selectedMachine){
+    rows=rows.filter(row=>row.machine===state.selectedMachine);
+  }
+
+  rows.sort((a,b)=>{
+    const key=state.sort==="h"?"min":state.sort;
+    const first=a[key];
+    const second=b[key];
+
+    if(typeof first==="number"){
+      return(first-second)*state.direction;
+    }
+
+    return String(first).localeCompare(String(second),"fr")*state.direction;
+  });
+
+  document.querySelector("#paretoTable tbody").innerHTML=rows.length
+    ?rows.map(row=>`
+      <tr>
+        <td>${row.date}</td>
+        <td>${row.line}</td>
+        <td>${row.machine}</td>
+        <td>${row.cause}</td>
+        <td class="num">${row.min}</td>
+        <td class="num">${row.h.toFixed(1)}</td>
+      </tr>
+    `).join("")
+    :`<tr><td colspan="6" class="empty">Aucune panne pour les filtres sélectionnés.</td></tr>`;
+}
+
+function renderTrend(){
+  const rows=filteredRows().filter(
+    row=>row.type==="Arrêt hors tirage"
+  );
+
+  const positive=rows.filter(row=>row.min>0);
+  const total=sum(positive,row=>row.min);
+  const average=positive.length?total/positive.length:0;
+  const days=new Set(positive.map(row=>row.date)).size;
+
+  document.getElementById("trendKpis").innerHTML=
+    kpiCard(
+      "Heures hors tirage",
+      hours(total).toFixed(1),
+      "h",
+      "Somme des arrêts externes et hors tirage",
+      COLORS.amber
+    )+
+    kpiCard(
+      "Nombre d’arrêts",
+      positive.length,
+      "",
+      "Nombre d’événements avec une durée positive",
+      COLORS.amber
+    )+
+    kpiCard(
+      "Durée moyenne",
+      average.toFixed(1),
+      "min",
+      "Durée totale / nombre d’arrêts",
+      COLORS.amber
+    )+
+    kpiCard(
+      "Jours concernés",
+      days,
+      "",
+      "Nombre de dates distinctes concernées",
+      COLORS.amber
+    );
+
+  bindInfoTips();
+
+  const dates=allDates(rows);
+  const lines=selectedLines();
+
+  destroyChart("trend");
+
+  charts.trend=new Chart(document.getElementById("cTrend"),{
+    type:"line",
+    data:{
+      labels:dates,
+      datasets:lines.map(line=>({
+        label:line,
+        data:dates.map(date=>hours(sum(
+          rows.filter(row=>row.date===date&&row.line===line),
+          row=>row.min
+        ))),
+        borderColor:lineColor(line),
+        backgroundColor:line==="KHS"
+          ?"rgba(40,120,181,.13)"
+          :"rgba(45,155,143,.13)",
+        pointBackgroundColor:lineColor(line),
+        pointBorderColor:"#fff",
+        pointBorderWidth:2,
+        pointRadius:3,
+        pointHoverRadius:5,
+        borderWidth:2.5,
+        tension:.25,
+        fill:lines.length===1
+      }))
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{mode:"index",intersect:false},
+      plugins:{
+        legend:{
+          display:lines.length>1,
+          position:"bottom",
+          labels:{usePointStyle:true,padding:18}
+        },
+        tooltip:{
+          callbacks:{
+            label:context=>
+              `${context.dataset.label} : ${Number(context.raw).toFixed(1)} h`
+          }
+        }
+      },
+      scales:{
+        x:{
+          grid:{display:false},
+          ticks:{
+            color:COLORS.slate,
+            maxRotation:45,
+            autoSkip:true,
+            maxTicksLimit:12
+          }
+        },
+        y:{
+          beginAtZero:true,
+          title:{display:true,text:"Heures"},
+          grid:{color:COLORS.grid},
+          ticks:{color:COLORS.slate}
+        }
+      }
+    }
+  });
+
+  const causeMap={};
+
+  rows.forEach(row=>{
+    causeMap[row.cause]=(causeMap[row.cause]||0)+row.min;
+  });
+
+  const causes=Object.entries(causeMap)
+    .sort((a,b)=>b[1]-a[1])
+    .slice(0,8);
+
+  const causeColors=[
+    COLORS.navy,
+    COLORS.blue,
+    COLORS.teal,
+    COLORS.amber,
+    COLORS.lightBlue,
+    COLORS.slate,
+    "#89b7b0",
+    "#99a9b8"
+  ];
+
+  destroyChart("externalCauses");
+
+  charts.externalCauses=new Chart(
+    document.getElementById("cExternalCauses"),
+    {
+      type:"bar",
+      data:{
+        labels:causes.map(item=>item[0]),
+        datasets:[{
+          label:"Durée",
+          data:causes.map(item=>Number(hours(item[1]).toFixed(2))),
+          backgroundColor:causes.map((_,index)=>causeColors[index]),
+          borderRadius:5,
+          maxBarThickness:34
+        }]
+      },
+      options:{
+        indexAxis:"y",
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+          legend:{display:false},
+          tooltip:{
+            callbacks:{
+              label:context=>`Durée : ${Number(context.raw).toFixed(1)} h`
+            }
+          }
+        },
+        scales:{
+          x:{
+            beginAtZero:true,
+            title:{display:true,text:"Heures"},
+            grid:{color:COLORS.grid}
+          },
+          y:{
+            grid:{display:false},
+            ticks:{color:"#34495e"}
+          }
+        }
+      }
+    }
+  );
+}
+
+function renderPlan(){
+  const rows=filteredRows().filter(row=>row.type==="Arrêt planifié");
+  const positive=rows.filter(row=>row.min>0);
+  const total=sum(positive,row=>row.min);
+  const average=positive.length?total/positive.length:0;
+
+  document.getElementById("planKpis").innerHTML=
+    kpiCard(
+      "Durée planifiée",
+      hours(total).toFixed(1),
+      "h",
+      "Somme des durées planifiées",
+      COLORS.teal
+    )+
+    kpiCard(
+      "Nombre d’arrêts",
+      positive.length,
+      "",
+      "Nombre d’arrêts planifiés",
+      COLORS.teal
+    )+
+    kpiCard(
+      "Durée moyenne",
+      average.toFixed(0),
+      "min",
+      "Durée totale / nombre d’arrêts",
+      COLORS.teal
+    );
+
+  bindInfoTips();
+
+  const dates=allDates(rows);
+  const lines=selectedLines();
+
+  destroyChart("plan");
+
+  charts.plan=new Chart(document.getElementById("cPlan"),{
+    type:"bar",
+    data:{
+      labels:dates,
+      datasets:lines.map(line=>({
+        label:line,
+        backgroundColor:lineColor(line),
+        borderColor:line==="KHS"?COLORS.navy:"#217b72",
+        borderWidth:1,
+        borderRadius:5,
+        data:dates.map(date=>hours(sum(
+          rows.filter(row=>row.date===date&&row.line===line),
+          row=>row.min
+        )))
+      }))
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{
+        legend:{
+          display:lines.length>1,
+          position:"bottom"
+        }
+      },
+      scales:{
+        x:{stacked:true,grid:{display:false}},
+        y:{
+          stacked:true,
+          beginAtZero:true,
+          title:{display:true,text:"Heures"},
+          grid:{color:COLORS.grid}
+        }
+      }
+    }
+  });
+
+  document.querySelector("#planTable tbody").innerHTML=rows.length
+    ?[...rows]
+      .sort((a,b)=>a.date.localeCompare(b.date))
+      .map(row=>`
+        <tr>
+          <td>${row.date}</td>
+          <td>${row.line}</td>
+          <td>${row.machine}</td>
+          <td>${row.cause}</td>
+          <td class="num">${row.min}</td>
+          <td class="num">${row.h.toFixed(1)}</td>
+        </tr>
+      `).join("")
+    :`<tr><td colspan="6" class="empty">Aucun arrêt planifié pour les filtres sélectionnés.</td></tr>`;
+}
+
+function fillMachines(){
+  const select=document.getElementById("machine");
+
+  const source=DATA.filter(row=>
+    state.line==="ALL"||row.line===state.line
+  );
+
+  const machines=[...new Set(source.map(row=>row.machine))]
+    .sort((a,b)=>a.localeCompare(b,"fr"));
+
+  if(state.machine!=="ALL"&&!machines.includes(state.machine)){
+    state.machine="ALL";
+  }
+
+  select.innerHTML=
+    `<option value="ALL">Toutes</option>`+
+    machines.map(machine=>
+      `<option value="${machine}">${machine}</option>`
+    ).join("");
+
+  select.value=state.machine;
+}
+
+function updatePeriod(){
+  const dates=filteredRows(true).map(row=>row.date).sort();
+
+  document.getElementById("period").textContent=dates.length
+    ?`${dates[0]} → ${dates[dates.length-1]}`
+    :"Aucune donnée";
+}
+
+function bindInfoTips(){
+  const tooltip=document.getElementById("tooltip");
+
+  document.querySelectorAll(".info").forEach(element=>{
+    element.onmouseenter=event=>{
+      tooltip.innerHTML=`<b>Formule</b><br>${element.dataset.tip}`;
+      tooltip.style.left=Math.min(
+        window.innerWidth-290,
+        event.clientX+12
+      )+"px";
+      tooltip.style.top=(event.clientY+12)+"px";
+      tooltip.style.opacity=1;
+    };
+
+    element.onmouseleave=()=>tooltip.style.opacity=0;
+  });
+}
+
+function render(){
+  updatePeriod();
+  renderKpis();
+  renderSynthesis();
+  renderPareto();
+  renderTrend();
+  renderPlan();
+}
+
+document.getElementById("lineSeg").addEventListener("click",event=>{
+  const line=event.target.dataset.line;
+  if(!line) return;
+
+  [...event.currentTarget.children].forEach(button=>
+    button.classList.remove("on")
+  );
+
+  event.target.classList.add("on");
+  state.line=line;
+  state.selectedMachine=null;
+
+  document.getElementById("selectedMachine").textContent="";
+
+  fillMachines();
+  render();
+});
+
+document.getElementById("from").addEventListener("change",event=>{
+  state.from=event.target.value||null;
+  render();
+});
+
+document.getElementById("to").addEventListener("change",event=>{
+  state.to=event.target.value||null;
+  render();
+});
+
+document.getElementById("machine").addEventListener("change",event=>{
+  state.machine=event.target.value;
+  state.selectedMachine=null;
+  document.getElementById("selectedMachine").textContent="";
+  render();
+});
+
+document.getElementById("reset").addEventListener("click",()=>{
+  state.line="ALL";
+  state.from=null;
+  state.to=null;
+  state.machine="ALL";
+  state.selectedMachine=null;
+
+  document.getElementById("from").value="";
+  document.getElementById("to").value="";
+  document.getElementById("selectedMachine").textContent="";
+
+  [...document.getElementById("lineSeg").children].forEach(button=>
+    button.classList.toggle("on",button.dataset.line==="ALL")
+  );
+
+  fillMachines();
+  render();
+});
+
+document.getElementById("tabs").addEventListener("click",event=>{
+  const page=event.target.dataset.page;
+  if(!page) return;
+
+  [...event.currentTarget.children].forEach(button=>
+    button.classList.remove("on")
+  );
+
+  event.target.classList.add("on");
+
+  document.querySelectorAll(".page").forEach(section=>
+    section.classList.remove("on")
+  );
+
+  document.getElementById(page).classList.add("on");
+
+  setTimeout(()=>{
+    Object.values(charts).forEach(chart=>chart.resize());
+  },0);
+});
+
+document.querySelectorAll("#paretoTable th[data-sort]").forEach(header=>{
+  header.addEventListener("click",()=>{
+    const key=header.dataset.sort;
+
+    if(state.sort===key){
+      state.direction*=-1;
+    }else{
+      state.sort=key;
+      state.direction=key==="min"||key==="h"?-1:1;
+    }
+
+    renderParetoTable();
+  });
+});
+
+document.getElementById("file").addEventListener("change",event=>{
+  const file=event.target.files[0];
+  if(!file) return;
+
+  const reader=new FileReader();
+
+  reader.onload=()=>{
+    const parsed=parseCsv(reader.result);
+
+    if(!parsed.length){
+      alert("Le fichier ne contient aucune donnée exploitable.");
+      return;
+    }
+
+    DATA=parsed;
+
+    state.line="ALL";
+    state.from=null;
+    state.to=null;
+    state.machine="ALL";
+    state.selectedMachine=null;
+
+    document.getElementById("from").value="";
+    document.getElementById("to").value="";
+    document.getElementById("selectedMachine").textContent="";
+
+    [...document.getElementById("lineSeg").children].forEach(button=>
+      button.classList.toggle("on",button.dataset.line==="ALL")
+    );
+
+    fillMachines();
+    render();
+  };
+
+  reader.readAsText(file,"utf-8");
+});
+
+DATA=parseCsv(RAW);
+fillMachines();
+render();
+</script>
+</body>
+</html>
